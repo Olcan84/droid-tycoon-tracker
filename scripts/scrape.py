@@ -1,23 +1,10 @@
 import os
 import json
 import re
-import requests
 from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
-API_URL = "https://fandom.com"
-PARAMS = {
-    "action": "parse",
-    "page": "Rebirths",
-    "format": "json",
-    "prop": "text|revid"
-}
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/javascript, */*; q=0.01",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://fandom.com"
-}
+WIKI_URL = "https://fandom.com"
 
 SUPERSCRIPT_MAP = {
     "¹": "Gold",
@@ -62,16 +49,19 @@ def parse_droid_entry(raw_text):
     }
 
 def main():
-    print("Descargando datos desde Fandom API...")
-    session = requests.Session()
-    response = session.get(API_URL, params=PARAMS, headers=HEADERS, timeout=25)
-    response.raise_for_status()
-    data = response.json()
+    print("Abriendo Wiki con navegador Chromium...")
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        )
+        page = context.new_page()
+        page.goto(WIKI_URL, wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_selector("table.wikitable", timeout=30000)
+        html_content = page.content()
+        browser.close()
 
-    html_content = data["parse"]["text"]["*"]
-    rev_id = data["parse"]["revid"]
     soup = BeautifulSoup(html_content, "html.parser")
-
     tables = soup.find_all("table", class_="wikitable")
     paths_data = {}
 
@@ -85,8 +75,8 @@ def main():
             if len(cols) < 3:
                 continue
 
-            level = cols[0]
-            credits = cols[1]
+            level = cols
+            credits = cols
             droids_raw = cols[2:]
 
             requirements = []
@@ -107,16 +97,19 @@ def main():
             paths_data[path_key] = rebirth_list
 
     os.makedirs("data", exist_ok=True)
+    from datetime import datetime
+    rev_id = datetime.utcnow().strftime("%Y%m%d")
+
     output = {
         "revision_id": rev_id,
-        "source": "https://fandom.com",
+        "source": WIKI_URL,
         "paths": paths_data
     }
 
     with open("data/rebirths.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
 
-    print(f"Éxito: {len(paths_data)} rutas guardadas (Revisión #{rev_id}).")
+    print(f"Éxito: {len(paths_data)} rutas guardadas ({rev_id}).")
 
 if __name__ == "__main__":
     main()
