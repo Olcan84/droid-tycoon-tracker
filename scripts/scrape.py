@@ -13,7 +13,10 @@ PARAMS = {
 }
 
 HEADERS = {
-    "User-Agent": "DroidTycoonTrackerBot/1.0"
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/javascript, */*; q=0.01",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://fandom.com"
 }
 
 SUPERSCRIPT_MAP = {
@@ -60,7 +63,8 @@ def parse_droid_entry(raw_text):
 
 def main():
     print("Descargando datos desde Fandom API...")
-    response = requests.get(API_URL, params=PARAMS, headers=HEADERS, timeout=20)
+    session = requests.Session()
+    response = session.get(API_URL, params=PARAMS, headers=HEADERS, timeout=25)
     response.raise_for_status()
     data = response.json()
 
