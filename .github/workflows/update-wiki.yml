@@ -2,8 +2,8 @@ name: Actualizar Datos de la Wiki Diariamente
 
 on:
   schedule:
-    - cron: '0 6 * * *' # Todos los días a las 06:00 UTC
-  workflow_dispatch:    # Permite ejecutarlo manualmente con un clic
+    - cron: '0 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,8 +20,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalar dependencias
-        run: pip install requests beautifulsoup4
+      - name: Instalar dependencias y navegador
+        run: |
+          pip install beautifulsoup4 playwright
+          playwright install chromium
 
       - name: Ejecutar scraper de Fandom
         run: python scripts/scrape.py
